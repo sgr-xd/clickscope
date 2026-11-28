@@ -6,6 +6,7 @@ maintains its own HTTP pool, so a single client is the right unit.
 
 from __future__ import annotations
 
+import json
 import re
 import threading
 from dataclasses import dataclass
@@ -31,6 +32,9 @@ class QueryResult:
     # the real cost of the query it just ran, not only the estimate.
     rows_read: int | None = None
     bytes_read: int | None = None
+    # Rows the server returned that were left out to keep the result under
+    # max_response_bytes. Zero when nothing was cut.
+    rows_omitted: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -43,7 +47,27 @@ class QueryResult:
             out["rows_read"] = self.rows_read
         if self.bytes_read is not None:
             out["bytes_read"] = self.bytes_read
+        if self.rows_omitted:
+            out["rows_omitted"] = self.rows_omitted
         return out
+
+
+def fit_rows(rows: list[list[Any]], max_bytes: int) -> tuple[list[list[Any]], int]:
+    """Keep the leading rows whose compact JSON fits in `max_bytes`.
+
+    Returns the kept rows and how many were left out. Rows are cut from the end so the
+    caller keeps the query's own order; a single row larger than the budget yields no
+    rows rather than a message the client may refuse.
+    """
+    if max_bytes <= 0:
+        return rows, 0
+    used = 2  # the enclosing brackets
+    for index, row in enumerate(rows):
+        size = len(json.dumps(row, default=str, ensure_ascii=False).encode("utf-8")) + 1
+        if used + size > max_bytes:
+            return rows[:index], len(rows) - index
+        used += size
+    return rows, 0
 
 
 def read_only_settings(limits: Limits) -> dict[str, Any]:
@@ -134,13 +158,17 @@ class Connection:
             raise QueryError(sanitize(str(exc), self._config)) from None
 
         summary = getattr(result, "summary", None) or {}
+        rows, omitted = fit_rows(
+            [list(row) for row in result.result_rows], self._config.limits.max_response_bytes
+        )
         return QueryResult(
             columns=list(result.column_names),
-            rows=[list(row) for row in result.result_rows],
-            row_count=len(result.result_rows),
+            rows=rows,
+            row_count=len(rows),
             elapsed_ms=_elapsed_ms(summary),
             rows_read=_as_int(summary.get("read_rows")),
             bytes_read=_as_int(summary.get("read_bytes")),
+            rows_omitted=omitted,
         )
 
     def close(self) -> None:
