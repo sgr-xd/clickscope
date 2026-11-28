@@ -244,6 +244,7 @@ fails in ways that are hard to predict, so ClickScope does not do it.
 | `CLICKSCOPE_MAX_THREADS` | `4` |
 | `CLICKSCOPE_DEFAULT_LIMIT` | `100` |
 | `CLICKSCOPE_MAX_LIMIT` | `10000` |
+| `CLICKSCOPE_MAX_RESPONSE_BYTES` | `4000000` (4 MB of rows; rows past it are left out and the result says how many) |
 | `CLICKSCOPE_AUDIT_LOG` | unset — set a path to record every decision as JSONL |
 
 ## Several clusters

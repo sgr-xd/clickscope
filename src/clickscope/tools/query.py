@@ -104,6 +104,7 @@ def register(mcp: MCPServer, registry: ClusterRegistry, audit: AuditLog) -> None
             payload["policy_notes"] = payload.get("policy_notes", []) + [
                 f"result reached the limit of {decision.effective_limit}; there may be more rows"
             ]
+        _note_size_cut(payload, result.rows_omitted, handle.config.limits.max_response_bytes)
         return payload
 
     @mcp.tool(annotations=READ_ONLY)
@@ -156,4 +157,17 @@ def register(mcp: MCPServer, registry: ClusterRegistry, audit: AuditLog) -> None
         payload = result.to_dict()
         payload["cluster"] = handle.name
         payload["executed_sql"] = sql
+        _note_size_cut(payload, result.rows_omitted, handle.config.limits.max_response_bytes)
         return payload
+
+
+def _note_size_cut(payload: dict[str, Any], rows_omitted: int, max_bytes: int) -> None:
+    """Say plainly that rows were cut for size, and how to get the rest."""
+    if not rows_omitted:
+        return
+    payload["truncated"] = True
+    payload["policy_notes"] = payload.get("policy_notes", []) + [
+        f"{rows_omitted} more row(s) were left out to keep this result under "
+        f"{max_bytes:,} bytes (max_response_bytes). Select fewer or shorter columns "
+        "(for example substring() of a long text column), aggregate, or lower the LIMIT."
+    ]

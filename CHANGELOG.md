@@ -9,6 +9,18 @@ README.
 
 ## [Unreleased]
 
+## [0.2.2]
+
+### Fixed
+
+- A result could be large enough that the MCP client dropped the whole connection:
+  Claude Code disconnects a server that sends one message over 16 MB, and a row cap
+  does not bound bytes (500 rows of raw log text can pass it). Every result is now cut
+  to `max_response_bytes` (default 4 MB of rows as compact JSON, about 10 MB on the
+  wire, since the SDK sends a result both structured and as text). Rows are cut from
+  the end; the result carries `rows_omitted`, `truncated: true` and a note on how to
+  narrow the query. Set it with `CLICKSCOPE_MAX_RESPONSE_BYTES` or a profile's `limits`.
+
 ### Added
 
 - Contributing guide, code of conduct, security policy, issue and pull-request templates,

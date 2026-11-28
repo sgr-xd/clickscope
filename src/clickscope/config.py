@@ -118,6 +118,13 @@ class Limits:
     default_limit: int = 100
     max_limit: int = 10_000
 
+    # Size of the rows one result may carry, measured as compact JSON. Row caps do not
+    # bound bytes: 500 rows of raw log text can pass 16 MB, and an MCP client may drop
+    # the whole connection over one oversized message (Claude Code disconnects at 16 MB).
+    # The SDK sends a result twice (structured, and as indented text inside a string),
+    # so 4 MB of rows is about 10 MB on the wire.
+    max_response_bytes: int = 4_000_000
+
     @classmethod
     def from_env(cls) -> "Limits":
         return cls(
@@ -129,6 +136,7 @@ class Limits:
             max_threads=_env_int("CLICKSCOPE_MAX_THREADS", 4),
             default_limit=_env_int("CLICKSCOPE_DEFAULT_LIMIT", 100),
             max_limit=_env_int("CLICKSCOPE_MAX_LIMIT", 10_000),
+            max_response_bytes=_env_int("CLICKSCOPE_MAX_RESPONSE_BYTES", 4_000_000),
         )
 
     def merged(self, overrides: Mapping[str, Any] | None, where: str) -> "Limits":
@@ -163,6 +171,7 @@ class Limits:
             "max_bytes_to_read": self.max_bytes_to_read,
             "default_limit": self.default_limit,
             "max_limit": self.max_limit,
+            "max_response_bytes": self.max_response_bytes,
         }
 
 
