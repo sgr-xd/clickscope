@@ -9,6 +9,8 @@ README.
 
 ## [Unreleased]
 
+- Packaging: SPDX licence and `license-files`, setuptools>=77.0.3 (old form ends 2027-02-18).
+
 ## [0.2.2]
 
 ### Fixed
