@@ -7,8 +7,18 @@ documentation and skills — the plugin cache is keyed by version, so an unchang
 version means installed copies silently keep the previous build. See *Releasing* in the
 README.
 
-## [Unreleased]
+## [0.2.3]
 
+### Changed
+
+- A profiles file may hold a cluster's password as written (`"password": "..."`), used
+  exactly as written. Before, a written password was refused and only `${env:...}`,
+  `${file:...}` or `${cmd:...}` references were accepted; those still work, and a file
+  that holds only references is still the one to commit or share.
+
+### Added
+
+- CI runs the unit tests on Windows and macOS as well as Linux.
 - Packaging: SPDX licence and `license-files`, setuptools>=77.0.3 (old form ends 2027-02-18).
 
 ## [0.2.2]

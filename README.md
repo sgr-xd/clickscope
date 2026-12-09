@@ -252,8 +252,9 @@ fails in ways that are hard to predict, so ClickScope does not do it.
 Point `CLICKSCOPE_PROFILES` at a JSON file, and every tool gains an optional `cluster`
 argument.
 
-**The file holds references, never values** — so it is safe to commit, and safe to read
-over someone's shoulder:
+A password can be written straight into the file, or kept elsewhere and referenced. A
+file with a password in it is a secret, so keep it to yourself. **A file that holds only
+references is safe to commit**, and safe to read over someone's shoulder:
 
 ```json
 {
@@ -306,17 +307,15 @@ is available if you want a native backend instead.
 
 Rules worth knowing:
 
-- **A literal password is rejected**, with an error pointing at the reference syntax. A
-  warning would not do: people commit past warnings. This is what makes "safe to commit"
-  a property of the format rather than a convention.
+- **A password written in the file is used exactly as written**, spaces included. Use a
+  reference instead whenever the file is committed or shared.
 - **A resolved value is never re-expanded.** A secret whose contents happen to look like
   `${env:OTHER}` is data, not a reference — otherwise control of one secret would grant
   reads of others.
 - **A profiles file writable by anyone but its owner is refused.** A `${cmd:...}` reference
   means the file decides what gets executed, so its integrity matters more than its
   confidentiality. SSH refuses a private key on the same grounds.
-- Host, port, user and database may be literals or references; only `password` is forced
-  to be a reference.
+- Host, port, user, database and password may each be written in or referenced.
 
 ### Limits and routing
 

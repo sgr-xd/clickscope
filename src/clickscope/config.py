@@ -362,11 +362,11 @@ def _password_from_env() -> str:
 
 
 def _password_from_profile(name: str, entry: dict[str, Any], where: str) -> str:
-    """Resolve a cluster password, which must be a reference and never a literal.
+    """Resolve a cluster password: written in the file, or a reference to where it lives.
 
-    Rejecting inline values is what makes a profiles file safe to commit: the file can
-    then only ever say *where* the secret lives. A warning would not achieve that —
-    people commit past warnings.
+    A password written in the file is used exactly as written, and the file then holds a
+    secret: whoever keeps it decides where it may go. A reference keeps the file safe to
+    commit or share, since it only says *where* the secret lives.
     """
     raw = entry.get("password")
     if raw is None:
@@ -375,14 +375,7 @@ def _password_from_profile(name: str, entry: dict[str, Any], where: str) -> str:
         return ""
 
     if not has_reference(raw):
-        raise ConfigError(
-            f"{where}.password must be a reference, not a literal value. "
-            "Use ${env:VAR}, ${file:/path/to/secret} or ${cmd:...} so the profiles "
-            "file holds no secrets. For example:\n"
-            '  "password": "${env:PROD_CH_PASSWORD}"\n'
-            '  "password": "${file:~/.config/clickscope/prod.pw}"\n'
-            '  "password": "${cmd:vault kv get -field=password secret/ch-prod}"'
-        )
+        return str(raw)
 
     try:
         return resolve_reference(str(raw), f"{where}.password")
