@@ -1,8 +1,8 @@
 """Secret references.
 
 Any string in a profiles file may contain `${scheme:argument}`, resolved once at
-startup. The point is that the file holds *references*, never values, so it is safe to
-commit and safe to read over someone's shoulder.
+startup. A reference says where a secret lives instead of holding it, so a file that
+uses only references is safe to commit and safe to read over someone's shoulder.
 
 Three schemes ship in core, all dependency-free:
 

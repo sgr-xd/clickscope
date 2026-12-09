@@ -28,9 +28,9 @@ class TestDetection:
         [
             "plain-value",
             "hunter2",
-            # Near-misses must not count. The risk runs the other way too: if one of
-            # these were treated as a reference, a literal password could masquerade
-            # as one and slip past the no-literals rule.
+            # Near-misses must not count: if one of these were treated as a reference,
+            # a password written in the file would be read as a pointer to somewhere
+            # else instead of being used as written.
             "$env:VAR",
             "{env:VAR}",
             "${ENV:VAR}",

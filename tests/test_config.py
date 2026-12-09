@@ -124,11 +124,14 @@ class TestProfilesFile:
         with pytest.raises(ConfigError, match="not valid JSON"):
             AppConfig.from_env()
 
-    def test_literal_password_is_rejected(self, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-        path = write_profiles(tmp_path, {"clusters": {"a": {"host": "h", "password": "hunter2"}}})
+    def test_written_password_is_used_as_written(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path
+    ) -> None:
+        path = write_profiles(
+            tmp_path, {"clusters": {"a": {"host": "h", "password": " hunter2 "}}}
+        )
         monkeypatch.setenv("CLICKSCOPE_PROFILES", path)
-        with pytest.raises(ConfigError, match="must be a reference"):
-            AppConfig.from_env()
+        assert AppConfig.from_env().clusters["a"].password == " hunter2 "
 
     def test_absent_password_is_allowed(self, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
         # A local dev server with no password is a legitimate setup.
